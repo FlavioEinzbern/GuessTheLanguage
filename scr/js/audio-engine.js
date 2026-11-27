@@ -102,13 +102,17 @@ function startSegmentBoundaryGuard() {
  * - Only marks a clip broken and falls back if it stays stuck in BUFFERING or fails to start
  *   after the user has explicitly initiated playback.
  */
+function isYouTubeGameMode() {
+  return state.appMode === 'audio' || state.appMode === 'music';
+}
+
 function schedulePlaybackWatchdog(reqId) {
   clearTimeout(audioEngine.watchdogTimer);
   audioEngine.watchdogTimer = setTimeout(() => {
     if (
       reqId !== audioEngine.loadRequestId ||
       audioEngine.isPlaying ||
-      state.appMode !== 'audio' ||
+      !isYouTubeGameMode() ||
       (state.status !== 'playing' && state.status !== 'revealed')
     ) {
       return;
@@ -176,7 +180,7 @@ function initYouTubeApi(createPlayerNow = false) {
 
 window.onYouTubeIframeAPIReady = function () {
   audioEngine.ytReady = true;
-  if (state.appMode === 'audio' && isGameScreenVisible()) {
+  if (isYouTubeGameMode() && isGameScreenVisible()) {
     createYouTubePlayerInstance();
   }
 };
@@ -217,7 +221,7 @@ function createYouTubePlayerInstance() {
 function onYtPlayerReady() {
   if (
     audioEngine.currentBroadcaster &&
-    state.appMode === 'audio' &&
+    isYouTubeGameMode() &&
     (state.status === 'playing' || state.status === 'revealed')
   ) {
     loadBroadcasterIntoPlayer(audioEngine.currentBroadcaster);
@@ -420,7 +424,7 @@ function triggerBroadcasterFallback() {
     if (state.currentQuestion.audioTarget === 'language') {
       const activeLangPool = typeof getActiveAudioBroadcastersForLangMode === 'function'
         ? getActiveAudioBroadcastersForLangMode()
-        : TV_NEWS_BROADCASTERS;
+        : (typeof getActiveYouTubeDataset === 'function' ? getActiveYouTubeDataset() : TV_NEWS_BROADCASTERS);
       const sameLangBackups = activeLangPool.filter(
         b =>
           b.langCode === broadcaster.langCode &&
@@ -437,7 +441,7 @@ function triggerBroadcasterFallback() {
     } else if (state.currentQuestion.audioTarget === 'country') {
       const activeCountryPool = typeof getActiveAudioBroadcastersForCountryMode === 'function'
         ? getActiveAudioBroadcastersForCountryMode()
-        : TV_NEWS_BROADCASTERS;
+        : (typeof getActiveYouTubeDataset === 'function' ? getActiveYouTubeDataset() : TV_NEWS_BROADCASTERS);
       // Preserve both country AND spoken language so presets (Anglosphere/Iberian)
       // and Hard Mode accent battles never silently switch to another language.
       const sameCountryBackups = activeCountryPool.filter(
@@ -480,7 +484,7 @@ function triggerBroadcasterFallback() {
  * Replaces the current round without penalizing score, streak, or lives.
  */
 function skipUnavailableBroadcast() {
-  if (state.appMode !== 'audio' || state.status !== 'playing') return;
+  if (!isYouTubeGameMode() || state.status !== 'playing') return;
   audioEngine.roundRecoveryAttempts = 0;
   audioEngine.broadcastUnavailable = false;
   if (typeof loadNextAudioRound === 'function') {
@@ -659,11 +663,17 @@ function updateAudioControlsUI(isBuffering = false) {
       statusPill.className = 'px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 font-semibold text-[11px] flex items-center gap-1.5';
       statusPill.innerHTML = `<i class="fa-solid fa-hand-pointer text-[10px]"></i> <span>${escapeHtml(dict.audioStatusTapPlay || 'Tap Play to start audio')}</span>`;
     } else if (isBuffering && !audioEngine.isPlaying) {
+      const tuningLabel = state.appMode === 'music'
+        ? (dict.musicStatusTuning || 'Loading Music Track...')
+        : (dict.audioStatusTuning || 'Tuning TV Broadcast...');
       statusPill.className = 'px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 font-semibold text-[11px] flex items-center gap-1.5';
-      statusPill.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-[10px]"></i> <span>${escapeHtml(dict.audioStatusTuning || 'Tuning TV Broadcast...')}</span>`;
+      statusPill.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-[10px]"></i> <span>${escapeHtml(tuningLabel)}</span>`;
     } else if (audioEngine.isPlaying) {
+      const playingLabel = state.appMode === 'music'
+        ? (dict.musicStatusOnAir || 'NOW PLAYING')
+        : (dict.audioStatusOnAir || 'ON AIR');
       statusPill.className = 'px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-semibold text-[11px] flex items-center gap-1.5';
-      statusPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> <span>${escapeHtml(dict.audioStatusOnAir || 'ON AIR')}</span>`;
+      statusPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> <span>${escapeHtml(playingLabel)}</span>`;
     } else {
       statusPill.className = 'px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 font-semibold text-[11px] flex items-center gap-1.5';
       statusPill.innerHTML = `<i class="fa-solid fa-pause text-[10px]"></i> <span>${escapeHtml(dict.audioStatusPaused || 'Paused')}</span>`;
