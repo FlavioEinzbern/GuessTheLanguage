@@ -26,7 +26,7 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <!-- Quick Mode Switcher: Text vs Audio -->
+        <!-- Quick Mode Switcher: Text vs Audio vs Music -->
         <div class="flex items-center bg-slate-950/90 p-0.5 sm:p-1 rounded-xl border border-slate-800">
           <button type="button" id="headerModeTextBtn" class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 transition bg-indigo-600 text-white">
             <i class="fa-brands fa-wikipedia-w text-[10px]"></i>
@@ -35,6 +35,10 @@
           <button type="button" id="headerModeAudioBtn" class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-1 text-slate-400 hover:text-white transition">
             <i class="fa-solid fa-tv text-[10px]"></i>
             <span id="modeSwitchAudio">Audio</span>
+          </button>
+          <button type="button" id="headerModeMusicBtn" class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-1 text-slate-400 hover:text-white transition">
+            <i class="fa-solid fa-music text-[10px]"></i>
+            <span id="modeSwitchMusic">Music</span>
           </button>
         </div>
 
@@ -60,17 +64,17 @@
           <p id="hubSubheading" class="text-xs sm:text-sm text-slate-400 max-w-xl mx-auto">Play with live random Wikipedia paragraphs or listen to TV news broadcasts from around the world.</p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-5">
           <!-- TEXT MODE CARD -->
           <button id="chooseTextModeCard" type="button" class="group text-left p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-slate-950/70 border-2 border-slate-800 hover:border-indigo-500 hover:bg-indigo-950/20 transition-all shadow-xl flex flex-col justify-between gap-4">
             <div class="space-y-3">
-              <div class="flex items-center justify-between">
-                <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400 text-2xl group-hover:scale-105 transition">
+              <div class="flex items-center justify-between gap-2">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400 text-2xl group-hover:scale-105 transition shrink-0">
                   <i class="fa-brands fa-wikipedia-w"></i>
                 </div>
-                <span id="hubTextBadge" class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Wikipedia Scanner</span>
+                <span id="hubTextBadge" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Wikipedia Scanner</span>
               </div>
-              <h3 id="hubTextTitle" class="text-lg sm:text-2xl font-extrabold text-white">Text Mode</h3>
+              <h3 id="hubTextTitle" class="text-lg sm:text-xl font-extrabold text-white">Text Mode</h3>
               <p id="hubTextDesc" class="text-xs sm:text-sm text-slate-400 leading-relaxed">Read a clean, bracket-free random Wikipedia paragraph and identify which language it is written in.</p>
             </div>
             <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-indigo-400 group-hover:translate-x-1 transition">
@@ -82,17 +86,35 @@
           <!-- AUDIO MODE CARD -->
           <button id="chooseAudioModeCard" type="button" class="group text-left p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-slate-950/70 border-2 border-slate-800 hover:border-sky-500 hover:bg-sky-950/20 transition-all shadow-xl flex flex-col justify-between gap-4">
             <div class="space-y-3">
-              <div class="flex items-center justify-between">
-                <div class="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400 text-2xl group-hover:scale-105 transition">
+              <div class="flex items-center justify-between gap-2">
+                <div class="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400 text-2xl group-hover:scale-105 transition shrink-0">
                   <i class="fa-solid fa-tv"></i>
                 </div>
-                <span id="hubAudioBadge" class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">World TV News</span>
+                <span id="hubAudioBadge" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">World TV News</span>
               </div>
-              <h3 id="hubAudioTitle" class="text-lg sm:text-2xl font-extrabold text-white">Audio Mode</h3>
+              <h3 id="hubAudioTitle" class="text-lg sm:text-xl font-extrabold text-white">Audio Mode</h3>
               <p id="hubAudioDesc" class="text-xs sm:text-sm text-slate-400 leading-relaxed">Listen to real TV news broadcasts from across the globe and guess either the spoken Language or the Country.</p>
             </div>
             <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-sky-400 group-hover:translate-x-1 transition">
               <span id="hubAudioCta">Open Audio Game</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </div>
+          </button>
+
+          <!-- MUSIC MODE CARD -->
+          <button id="chooseMusicModeCard" type="button" class="group text-left p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-slate-950/70 border-2 border-slate-800 hover:border-fuchsia-500 hover:bg-fuchsia-950/20 transition-all shadow-xl flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="w-12 h-12 rounded-2xl bg-fuchsia-500/20 border border-fuchsia-500/40 flex items-center justify-center text-fuchsia-400 text-2xl group-hover:scale-105 transition shrink-0">
+                  <i class="fa-solid fa-music"></i>
+                </div>
+                <span id="hubMusicBadge" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/30">World Music</span>
+              </div>
+              <h3 id="hubMusicTitle" class="text-lg sm:text-xl font-extrabold text-white">Music Mode</h3>
+              <p id="hubMusicDesc" class="text-xs sm:text-sm text-slate-400 leading-relaxed">Listen to verified single-language songs from across the globe and guess either the sung Language or the Country.</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-fuchsia-400 group-hover:translate-x-1 transition">
+              <span id="hubMusicCta">Open Music Game</span>
               <i class="fa-solid fa-arrow-right"></i>
             </div>
           </button>
@@ -223,8 +245,8 @@
             <h2 id="audioSetupHeading" class="setup-heading font-bold text-white">Configure Audio TV News Game</h2>
             <p id="audioSetupSubheading" class="setup-subheading text-slate-400">Choose whether to guess the Language or Country, your game mode, and difficulty.</p>
           </div>
-          <span class="px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-bold shrink-0 flex items-center gap-1.5">
-            <i class="fa-solid fa-satellite-dish"></i>
+          <span id="audioSetupCountBadgePill" class="px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-bold shrink-0 flex items-center gap-1.5">
+            <i id="audioSetupCountBadgeIcon" class="fa-solid fa-satellite-dish"></i>
             <span id="tvChannelCountBadge">98 TV Channels</span>
           </span>
         </div>
@@ -366,7 +388,7 @@
         <!-- Top Broadcast Bar & Audio Controls -->
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-800/80 text-xs">
           <div class="flex items-center gap-2 min-w-0">
-            <i class="fa-solid fa-tv text-sky-400 shrink-0"></i>
+            <i id="audioPlayerHeaderIcon" class="fa-solid fa-tv text-sky-400 shrink-0"></i>
             <span id="audioHeaderBadge" class="text-slate-300 font-semibold truncate">World TV News Broadcast Clip</span>
             <span id="audioBroadcastStatusPill" class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 font-semibold text-[11px] flex items-center gap-1.5">
               <i class="fa-solid fa-circle-notch fa-spin text-[10px]"></i>
@@ -1009,6 +1031,7 @@
   <!-- MODULAR SCRIPTS -->
   <script src="scr/js/data.js"></script>
   <script src="scr/js/audio-data.js"></script>
+  <script src="scr/js/music-data.js"></script>
   <script src="scr/js/i18n.js"></script>
   <script src="scr/js/scanner.js"></script>
   <script src="scr/js/audio-engine.js"></script>
