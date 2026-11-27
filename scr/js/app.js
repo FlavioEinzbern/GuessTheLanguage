@@ -156,7 +156,21 @@ function savePersonalRecords() {
   } catch (e) {}
 }
 
+function isYouTubeMode() {
+  return state.appMode === 'audio' || state.appMode === 'music';
+}
+
+function getActiveYouTubeDataset() {
+  if (state.appMode === 'music' && typeof WORLD_MUSIC_CATALOG !== 'undefined' && WORLD_MUSIC_CATALOG.length > 0) {
+    return WORLD_MUSIC_CATALOG;
+  }
+  return typeof TV_NEWS_BROADCASTERS !== 'undefined' ? TV_NEWS_BROADCASTERS : [];
+}
+
 function getPersonalRecordKey() {
+  if (state.appMode === 'music') {
+    return `music_${state.config.audioTarget}_${state.config.mode}`;
+  }
   return state.appMode === 'audio'
     ? `audio_${state.config.audioTarget}_${state.config.mode}`
     : `text_${state.config.mode}`;
@@ -345,41 +359,43 @@ function buildAllDifficultyOptions(targetLang) {
  * ============================================================================
  */
 function getActiveAudioBroadcastersForLangMode() {
+  const dataset = getActiveYouTubeDataset();
   const activeCats = state.config.audioLangCategories;
-  const filtered = TV_NEWS_BROADCASTERS.filter(b => activeCats.has(b.langCat));
-  return filtered.length > 0 ? filtered : TV_NEWS_BROADCASTERS;
+  const filtered = dataset.filter(b => activeCats.has(b.langCat));
+  return filtered.length > 0 ? filtered : dataset;
 }
 
 function getActiveAudioBroadcastersForCountryMode() {
+  const dataset = getActiveYouTubeDataset();
   const preset = state.config.audioTerritoryPreset;
   if (preset === 'iberian') {
-    const iberianList = TV_NEWS_BROADCASTERS.filter(
+    const iberianList = dataset.filter(
       b => b.langCode === 'es' || b.langCode === 'pt'
     );
-    return iberianList.length > 0 ? iberianList : TV_NEWS_BROADCASTERS;
+    return iberianList.length > 0 ? iberianList : dataset;
   }
   if (preset === 'anglosphere') {
-    const angloList = TV_NEWS_BROADCASTERS.filter(
+    const angloList = dataset.filter(
       b => ANGLOSPHERE_COUNTRY_CODES.has(b.countryCode) && b.langCode === 'en'
     );
-    return angloList.length > 0 ? angloList : TV_NEWS_BROADCASTERS;
+    return angloList.length > 0 ? angloList : dataset;
   }
 
   const activeTerr = state.config.audioTerritories;
-  const directBroadcasters = TV_NEWS_BROADCASTERS.filter(b => activeTerr.has(b.territory));
-  const baseList = directBroadcasters.length > 0 ? directBroadcasters : TV_NEWS_BROADCASTERS;
+  const directBroadcasters = dataset.filter(b => activeTerr.has(b.territory));
+  const baseList = directBroadcasters.length > 0 ? directBroadcasters : dataset;
 
   if (!state.config.crossContinentTrap) {
     return baseList;
   }
 
   // Cross-Continent Trap: find all languages spoken in the selected territories,
-  // and allow broadcasters from OTHER continents that share any of those languages!
+  // and allow broadcasters/tracks from OTHER continents that share any of those languages!
   const allowedSharedLangs = new Set(baseList.map(b => b.langCode));
   const mergedMap = new Map();
   baseList.forEach(b => mergedMap.set(b.id, b));
 
-  TV_NEWS_BROADCASTERS.forEach(b => {
+  dataset.forEach(b => {
     if (allowedSharedLangs.has(b.langCode) && !mergedMap.has(b.id)) {
       mergedMap.set(b.id, b);
     }
@@ -489,8 +505,9 @@ function generateAudioRoundQuestion() {
       }
     });
     // Ensure at least 4 languages exist for distractors even if user picked a tiny single-language branch
+    const fullDataset = getActiveYouTubeDataset();
     if (uniqueLangMap.size < 4) {
-      TV_NEWS_BROADCASTERS.forEach(b => {
+      fullDataset.forEach(b => {
         if (!uniqueLangMap.has(b.langCode)) {
           uniqueLangMap.set(b.langCode, {
             code: b.langCode,
@@ -563,8 +580,9 @@ function generateAudioRoundQuestion() {
     });
 
     // Ensure at least 4 countries exist for distractors
+    const fullDataset = getActiveYouTubeDataset();
     if (uniqueCountries.size < 4) {
-      TV_NEWS_BROADCASTERS.forEach(b => {
+      fullDataset.forEach(b => {
         if (!countryLangSetMap.has(b.countryCode)) {
           countryLangSetMap.set(b.countryCode, new Set());
         }
@@ -649,19 +667,19 @@ function showView(viewName) {
     if (el) el.classList.toggle('hidden', id !== viewName);
   });
 
-  // Show Video Toggle bar above Native Toggle bar whenever in Audio Mode
+  // Show Video Toggle bar above Native Toggle bar whenever in TV News or Music Mode
   const videoFooterBar = document.getElementById('videoToggleFooterBar');
   if (videoFooterBar) {
-    videoFooterBar.classList.toggle('hidden', state.appMode !== 'audio');
+    videoFooterBar.classList.toggle('hidden', !isYouTubeMode());
   }
 
-  // Toggle Text Card vs Audio Player Card inside gameScreen
+  // Toggle Text Card vs Audio/Music Player Card inside gameScreen
   const textCard = document.getElementById('textWikiCard');
   const audioCard = document.getElementById('audioPlayerCard');
   const gamePrefetch = document.getElementById('gamePrefetchBadge');
   if (textCard && audioCard) {
     textCard.classList.toggle('hidden', state.appMode !== 'text');
-    audioCard.classList.toggle('hidden', state.appMode !== 'audio');
+    audioCard.classList.toggle('hidden', !isYouTubeMode());
   }
   if (gamePrefetch) {
     gamePrefetch.classList.toggle('hidden', state.appMode !== 'text');
@@ -673,40 +691,71 @@ function showView(viewName) {
 function updateHeaderModeSwitcherUI() {
   const textBtn = document.getElementById('headerModeTextBtn');
   const audioBtn = document.getElementById('headerModeAudioBtn');
+  const musicBtn = document.getElementById('headerModeMusicBtn');
   const brandIcon = document.getElementById('headerBrandIcon');
 
-  if (state.appMode === 'audio') {
-    if (textBtn) {
-      textBtn.className = 'px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-1 text-slate-400 hover:text-white transition';
+  const inactiveCls = 'px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-1 text-slate-400 hover:text-white transition';
+  if (textBtn) textBtn.className = inactiveCls;
+  if (audioBtn) audioBtn.className = inactiveCls;
+  if (musicBtn) musicBtn.className = inactiveCls;
+
+  if (state.appMode === 'music') {
+    if (musicBtn) {
+      musicBtn.className = 'px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 transition bg-fuchsia-600 text-white';
     }
+    if (brandIcon) brandIcon.className = 'fa-solid fa-music';
+  } else if (state.appMode === 'audio') {
     if (audioBtn) {
       audioBtn.className = 'px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 transition bg-sky-600 text-white';
     }
-    if (brandIcon) {
-      brandIcon.className = 'fa-solid fa-tv';
-    }
+    if (brandIcon) brandIcon.className = 'fa-solid fa-tv';
   } else {
     if (textBtn) {
       textBtn.className = 'px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 transition bg-indigo-600 text-white';
     }
-    if (audioBtn) {
-      audioBtn.className = 'px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center gap-1 text-slate-400 hover:text-white transition';
-    }
-    if (brandIcon) {
-      brandIcon.className = 'fa-brands fa-wikipedia-w';
-    }
+    if (brandIcon) brandIcon.className = 'fa-brands fa-wikipedia-w';
+  }
+
+  updateYouTubeModeThemeUI();
+}
+
+function updateYouTubeModeThemeUI() {
+  const isMusic = state.appMode === 'music';
+  const countPill = document.getElementById('audioSetupCountBadgePill');
+  const countIcon = document.getElementById('audioSetupCountBadgeIcon');
+  const startBtn = document.getElementById('startAudioGameBtn');
+  const playerIcon = document.getElementById('audioPlayerHeaderIcon');
+
+  if (countPill) {
+    countPill.className = isMusic
+      ? 'px-2.5 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-500/30 text-fuchsia-300 text-xs font-bold shrink-0 flex items-center gap-1.5'
+      : 'px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-bold shrink-0 flex items-center gap-1.5';
+  }
+  if (countIcon) {
+    countIcon.className = isMusic ? 'fa-solid fa-music' : 'fa-solid fa-satellite-dish';
+  }
+  if (startBtn) {
+    startBtn.className = isMusic
+      ? 'start-game-btn w-full rounded-xl sm:rounded-2xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 text-white font-bold shadow-lg shadow-fuchsia-600/30 flex items-center justify-center gap-2.5 transition transform active:scale-[0.99]'
+      : 'start-game-btn w-full rounded-xl sm:rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold shadow-lg shadow-sky-600/30 flex items-center justify-center gap-2.5 transition transform active:scale-[0.99]';
+  }
+  if (playerIcon) {
+    playerIcon.className = isMusic
+      ? 'fa-solid fa-music text-fuchsia-400 shrink-0'
+      : 'fa-solid fa-tv text-sky-400 shrink-0';
   }
 }
 
 function switchAppMode(targetMode) {
-  if (targetMode !== 'text' && targetMode !== 'audio') return;
+  if (targetMode !== 'text' && targetMode !== 'audio' && targetMode !== 'music') return;
   state.textLoadRequestId++;
   stopAudioPlayback();
   state.appMode = targetMode;
   state.status = 'setup';
+  applyTranslations();
   updateConfigCardsUI();
 
-  if (targetMode === 'audio') {
+  if (targetMode === 'audio' || targetMode === 'music') {
     // Pause any in-flight Wikipedia prefetch loop while preserving already-queued rounds
     state.prefetchEpoch++;
     initYouTubeApi(false);
@@ -763,10 +812,19 @@ function updateCategoryCountsAndBadges() {
   });
 
   const tvCountBadge = document.getElementById('tvChannelCountBadge');
-  if (tvCountBadge && typeof TV_NEWS_BROADCASTERS !== 'undefined') {
-    tvCountBadge.textContent = typeof dict.tvChannelCountBadge === 'function'
-      ? dict.tvChannelCountBadge(TV_NEWS_BROADCASTERS.length)
-      : `${TV_NEWS_BROADCASTERS.length} TV Channels`;
+  if (tvCountBadge) {
+    const dataset = getActiveYouTubeDataset();
+    if (state.appMode === 'music') {
+      const songCount = dataset.reduce((sum, b) => sum + (Array.isArray(b.videos) ? b.videos.length : 0), 0);
+      const countryCount = new Set(dataset.map(b => b.countryCode)).size;
+      tvCountBadge.textContent = typeof dict.musicTrackCountBadge === 'function'
+        ? dict.musicTrackCountBadge(songCount, countryCount)
+        : `${songCount} Songs • ${countryCount} Countries`;
+    } else if (typeof TV_NEWS_BROADCASTERS !== 'undefined') {
+      tvCountBadge.textContent = typeof dict.tvChannelCountBadge === 'function'
+        ? dict.tvChannelCountBadge(TV_NEWS_BROADCASTERS.length)
+        : `${TV_NEWS_BROADCASTERS.length} TV Channels`;
+    }
   }
 
   updateAudioTreeCountsAndBadges();
@@ -777,14 +835,15 @@ function updateCategoryCountsAndBadges() {
  * for both the Audio Language Tree Modal and the Audio Territory Tree Modal.
  */
 function updateAudioTreeCountsAndBadges() {
-  if (typeof TV_NEWS_BROADCASTERS === 'undefined') return;
+  const dataset = getActiveYouTubeDataset();
+  if (!dataset || dataset.length === 0) return;
   const dict = t();
 
   // 1. Audio Language Tree Counts & Checkboxes
   const langLeafCounts = {};
   ALL_AUDIO_LANG_LEAVES.forEach(leaf => {
     const uniqueLangs = new Set(
-      TV_NEWS_BROADCASTERS.filter(b => b.langCat === leaf).map(b => b.langCode)
+      dataset.filter(b => b.langCat === leaf).map(b => b.langCode)
     );
     langLeafCounts[leaf] = uniqueLangs.size;
     const el = document.getElementById(`langLeafCount_${leaf}`);
@@ -827,7 +886,7 @@ function updateAudioTreeCountsAndBadges() {
   const terrLeafCounts = {};
   ALL_AUDIO_TERR_LEAVES.forEach(leaf => {
     const uniqueCountries = new Set(
-      TV_NEWS_BROADCASTERS.filter(b => b.territory === leaf).map(b => b.countryCode)
+      dataset.filter(b => b.territory === leaf).map(b => b.countryCode)
     );
     terrLeafCounts[leaf] = uniqueCountries.size;
     const el = document.getElementById(`terrLeafCount_${leaf}`);
@@ -848,12 +907,12 @@ function updateAudioTreeCountsAndBadges() {
   const angloBadge = document.getElementById('presetAnglosphereCountBadge');
   if (iberianBadge) {
     iberianBadge.textContent = new Set(
-      TV_NEWS_BROADCASTERS.filter(b => b.langCode === 'es' || b.langCode === 'pt').map(b => b.countryCode)
+      dataset.filter(b => b.langCode === 'es' || b.langCode === 'pt').map(b => b.countryCode)
     ).size;
   }
   if (angloBadge) {
     angloBadge.textContent = new Set(
-      TV_NEWS_BROADCASTERS.filter(b => ANGLOSPHERE_COUNTRY_CODES.has(b.countryCode) && b.langCode === 'en').map(b => b.countryCode)
+      dataset.filter(b => ANGLOSPHERE_COUNTRY_CODES.has(b.countryCode) && b.langCode === 'en').map(b => b.countryCode)
     ).size;
   }
 
@@ -907,10 +966,11 @@ function applyTranslations() {
   document.documentElement.lang = state.config.uiLang;
 
   const textIds = [
-    'headerTitle', 'headerSubtitle', 'modeSwitchText', 'modeSwitchAudio',
+    'headerTitle', 'headerSubtitle', 'modeSwitchText', 'modeSwitchAudio', 'modeSwitchMusic',
     'hubHeading', 'hubSubheading',
     'hubTextTitle', 'hubTextBadge', 'hubTextDesc', 'hubTextCta',
     'hubAudioTitle', 'hubAudioBadge', 'hubAudioDesc', 'hubAudioCta',
+    'hubMusicTitle', 'hubMusicBadge', 'hubMusicDesc', 'hubMusicCta',
     'setupHeading', 'setupSubheading', 'audioSetupHeading', 'audioSetupSubheading',
     'labelGameMode', 'modeTenTitle', 'modeTenDesc', 'modeEndless3Title', 'modeEndless3Desc',
     'modeEndless1Title', 'modeEndless1Desc', 'labelLangPool', 'poolStableTitle', 'poolStableDesc',
@@ -954,6 +1014,7 @@ function applyTranslations() {
   if (audioModeLabel) audioModeLabel.textContent = dict.labelGameMode;
   if (audioDiffLabel) audioDiffLabel.textContent = dict.labelDifficulty;
 
+  const isMusic = state.appMode === 'music';
   const mappedElements = {
     audioModeTenTitle: 'modeTenTitle',
     audioModeTenDesc: 'modeTenDesc',
@@ -967,7 +1028,17 @@ function applyTranslations() {
     audioDiffMedDesc: 'diffMedDesc',
     audioDiffHardTitle: 'diffHardTitle',
     audioDiffHardDesc: 'diffHardDesc',
-    audioBlurredBadgeText: 'audioBlurredBadge',
+    audioSetupHeading: isMusic ? 'musicSetupHeading' : 'audioSetupHeading',
+    audioSetupSubheading: isMusic ? 'musicSetupSubheading' : 'audioSetupSubheading',
+    targetLangDesc: isMusic ? 'musicTargetLangDesc' : 'targetLangDesc',
+    targetCountryDesc: isMusic ? 'musicTargetCountryDesc' : 'targetCountryDesc',
+    audioHeaderBadge: isMusic ? 'musicHeaderBadge' : 'audioHeaderBadge',
+    audioNewClipBtnText: isMusic ? 'musicNewClipBtnText' : 'audioNewClipBtnText',
+    audioSkipBrokenBtnText: isMusic ? 'musicSkipBrokenBtnText' : 'audioSkipBrokenBtnText',
+    audioWaveHint: isMusic ? 'musicWaveHint' : 'audioWaveHint',
+    audioBlurredBadgeText: isMusic ? 'musicBlurredBadge' : 'audioBlurredBadge',
+    videoToggleTitle: isMusic ? 'musicVideoToggleTitle' : 'videoToggleTitle',
+    videoToggleSub: isMusic ? 'musicVideoToggleSub' : 'videoToggleSub',
     customizeLangFilterText: 'customizeFilterBtn',
     customizeTerrFilterText: 'customizeFilterBtn'
   };
@@ -981,7 +1052,11 @@ function applyTranslations() {
   // Prompt text depends on appMode & audioTarget
   const promptEl = document.getElementById('choosePromptText');
   if (promptEl) {
-    if (state.appMode === 'audio') {
+    if (state.appMode === 'music') {
+      promptEl.textContent = state.config.audioTarget === 'country'
+        ? dict.chooseMusicCountryPrompt
+        : dict.chooseMusicLangPrompt;
+    } else if (state.appMode === 'audio') {
       promptEl.textContent = state.config.audioTarget === 'country'
         ? dict.chooseAudioCountryPrompt
         : dict.chooseAudioLangPrompt;
@@ -1077,7 +1152,7 @@ function startNewGame() {
   updateHudUI();
   showView('gameScreen');
 
-  if (state.appMode === 'audio') {
+  if (isYouTubeMode()) {
     audioEngine.roundRecoveryAttempts = 0;
     loadNextAudioRound();
   } else {
@@ -1335,7 +1410,14 @@ function updateAudioRevealDetailsUI() {
   const localizedLang = getLocalizedLanguageName({ code: b.langCode, name: b.langName });
 
   titleEl.textContent = videoTitle;
-  detailsEl.textContent = dict.revealAudioMeta(b.broadcaster, localizedCountry, b.flag, localizedLang, b.langNative);
+  if (state.appMode === 'music') {
+    const artistLabel = (audioEngine.currentClip && audioEngine.currentClip.artist) || b.broadcaster;
+    detailsEl.textContent = typeof dict.revealMusicMeta === 'function'
+      ? dict.revealMusicMeta(artistLabel, localizedCountry, b.flag, localizedLang, b.langNative)
+      : `🎵 ${artistLabel} • ${b.flag} ${localizedCountry} • ${localizedLang} (${b.langNative})`;
+  } else {
+    detailsEl.textContent = dict.revealAudioMeta(b.broadcaster, localizedCountry, b.flag, localizedLang, b.langNative);
+  }
   linkEl.href = videoUrl;
   if (linkIcon) linkIcon.className = 'fa-brands fa-youtube text-rose-500';
   if (linkText) linkText.textContent = dict.revealWatchYoutubeText;
@@ -1482,7 +1564,7 @@ function handleNextStep() {
   }
 
   state.round++;
-  if (state.appMode === 'audio') {
+  if (isYouTubeMode()) {
     audioEngine.roundRecoveryAttempts = 0;
     loadNextAudioRound();
   } else {
@@ -1657,8 +1739,10 @@ document.getElementById('brandHomeBtn').addEventListener('click', () => {
 });
 document.getElementById('chooseTextModeCard').addEventListener('click', () => switchAppMode('text'));
 document.getElementById('chooseAudioModeCard').addEventListener('click', () => switchAppMode('audio'));
+document.getElementById('chooseMusicModeCard').addEventListener('click', () => switchAppMode('music'));
 document.getElementById('headerModeTextBtn').addEventListener('click', () => switchAppMode('text'));
 document.getElementById('headerModeAudioBtn').addEventListener('click', () => switchAppMode('audio'));
+document.getElementById('headerModeMusicBtn').addEventListener('click', () => switchAppMode('music'));
 
 // Config Cards (shared across Text Setup and Audio Setup)
 function activateConfigCard(card) {
@@ -1955,9 +2039,9 @@ document.getElementById('startGameBtn').addEventListener('click', startNewGame);
 document.getElementById('startAudioGameBtn').addEventListener('click', startNewGame);
 document.getElementById('nextRoundBtn').addEventListener('click', handleNextStep);
 
-// Pause embedded broadcast if user clicks "Open on YouTube" from Reveal Card
+// Pause embedded broadcast/track if user clicks "Open on YouTube" from Reveal Card
 document.getElementById('revealWikiLink').addEventListener('click', () => {
-  if (state.appMode === 'audio' && typeof pauseAudioPlayback === 'function') {
+  if (isYouTubeMode() && typeof pauseAudioPlayback === 'function') {
     pauseAudioPlayback();
   }
 });
@@ -2044,14 +2128,14 @@ document.getElementById('openSettingsBtn').addEventListener('click', () => {
   state.textLoadRequestId++;
   stopAudioPlayback();
   state.status = 'setup';
-  showView(state.appMode === 'audio' ? 'audioSetupScreen' : 'setupScreen');
+  showView(isYouTubeMode() ? 'audioSetupScreen' : 'setupScreen');
 });
 
 document.getElementById('summaryChangeSettingsBtn').addEventListener('click', () => {
   state.textLoadRequestId++;
   stopAudioPlayback();
   state.status = 'setup';
-  showView(state.appMode === 'audio' ? 'audioSetupScreen' : 'setupScreen');
+  showView(isYouTubeMode() ? 'audioSetupScreen' : 'setupScreen');
 });
 
 document.getElementById('summaryPlayAgainBtn').addEventListener('click', startNewGame);
