@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>Guess the Language — Wikipedia &amp; World TV News</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="scr/css/tailwind.css" />
+  <link rel="stylesheet" href="scr/css/styles.css" />
 </head>
 <body class="flex flex-col min-h-screen selection:bg-indigo-500 selection:text-white">
 
@@ -503,6 +503,7 @@
           <span id="summaryModeBadge" class="text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-slate-800 text-indigo-300 border border-slate-700"></span>
           <h2 id="summaryTitle" class="text-2xl sm:text-3xl font-extrabold text-white mt-3"></h2>
           <p id="summarySubtitle" class="text-sm text-slate-400 mt-1"></p>
+          <div id="summaryPersonalBestPill" class="hidden"></div>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
@@ -1006,11 +1007,11 @@
   </div>
 
   <!-- MODULAR SCRIPTS -->
-  <script src="data.js"></script>
-  <script src="audio-data.js"></script>
-  <script src="i18n.js"></script>
-  <script src="scanner.js"></script>
-  <script src="audio-engine.js"></script>
-  <script src="app.js"></script>
+  <script src="scr/js/data.js"></script>
+  <script src="scr/js/audio-data.js"></script>
+  <script src="scr/js/i18n.js"></script>
+  <script src="scr/js/scanner.js"></script>
+  <script src="scr/js/audio-engine.js"></script>
+  <script src="scr/js/app.js"></script>
 </body>
 </html>
